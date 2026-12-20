@@ -20,7 +20,7 @@ const Header = ({ onExportPDF, onExportExcel, onNewInvoice }) => {
           <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white">
             <FileText size={20} />
           </div>
-          <h1 className="text-lg md:text-2xl font-bold gradient-text">JP React Invoice Generator</h1>
+          <h1 className="text-lg md:text-2xl font-bold gradient-text">ASPL INVOICE GENERATOR</h1>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button

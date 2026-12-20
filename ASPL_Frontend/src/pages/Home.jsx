@@ -9,6 +9,7 @@ import * as XLSX from 'xlsx';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiService from '@/services/api';
 import { useData } from '@/context/DataContext';
+import { createInvoicePdf } from '@/lib/invoicePdf';
 
 function Home() {
   const { id: paramInvoiceId } = useParams();
@@ -193,40 +194,22 @@ function Home() {
 
   const exportToPDF = async () => {
     try {
-      const html2canvas = (await import('html2canvas')).default;
       const jsPDF = (await import('jspdf')).default;
-
-      const element = document.getElementById('invoice-preview');
-      if (!element) {
-        toast({ title: "Export Error", description: "Invoice preview not found.", variant: "destructive" });
-        return;
-      }
-
       toast({ title: "Generating PDF...", description: "Please wait while we create your invoice." });
 
-      const canvas = await html2canvas(element, { scale: 2, useCORS: true, windowWidth: element.scrollWidth, windowHeight: element.scrollHeight });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgProps = pdf.getImageProperties(imgData);
-      const ratio = imgProps.width / pdfWidth;
-      const imgHeight = imgProps.height / ratio;
-      let heightLeft = imgHeight;
-      let position = 0;
-
-      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-      }
-
+      const { pdf, warning } = await createInvoicePdf({
+        jsPDF,
+        invoiceData,
+        company: getCompanyData(),
+        client: getClientData(),
+      });
       pdf.save(`JKP-${invoiceData.invoice_number || 'draft'}.pdf`);
-      toast({ title: "PDF Generated Successfully!", description: "Your invoice has been downloaded." });
+      toast({
+        title: "PDF Generated Successfully!",
+        description: warning
+          ? `Your invoice has been downloaded. ${warning}`
+          : "Your invoice has been downloaded.",
+      });
     } catch (error) {
       console.error('PDF export error:', error);
       toast({ title: "Export Failed", description: "There was an error generating your PDF.", variant: "destructive" });
@@ -281,9 +264,9 @@ function Home() {
   return (
     <>
       <Helmet>
-        <title>JP React Invoice Generator</title>
+        <title>ASPL INVOICE GENERATOR</title>
         <meta name="description" content="Quickly generate, customize, and download professional invoices with our modern and easy-to-use invoice builder." />
-        <meta property="og:title" content="JP React Invoice Generator" />
+        <meta property="og:title" content="ASPL INVOICE GENERATOR" />
         <meta property="og:description" content="Quickly generate, customize, and download professional invoices with our modern and easy-to-use invoice builder." />
       </Helmet>
       <Header onExportPDF={exportToPDF} onExportExcel={exportToExcel} onNewInvoice={createNewInvoice} />

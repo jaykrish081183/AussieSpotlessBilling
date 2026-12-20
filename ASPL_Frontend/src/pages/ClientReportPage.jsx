@@ -193,7 +193,7 @@ const ClientReportPage = () => {
   return (
     <>
       <Helmet>
-        <title>Client Report - JP React Invoice Generator</title>
+        <title>Client Report - ASPL INVOICE GENERATOR</title>
         <meta name="description" content="Search client invoice reports and filter by invoice date." />
       </Helmet>
       <main className="container mx-auto max-w-7xl px-4 py-6 md:py-8">

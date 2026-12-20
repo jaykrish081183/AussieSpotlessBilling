@@ -99,7 +99,7 @@ const InvoiceListPage = () => {
   return (
     <>
       <Helmet>
-        <title>All Invoices - JP React Invoice Generator</title>
+        <title>All Invoices - ASPL INVOICE GENERATOR</title>
         <meta name="description" content="View and manage all your saved invoices." />
       </Helmet>
       <div className="container mx-auto px-4 py-8">

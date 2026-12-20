@@ -81,7 +81,7 @@ The frontend is fully integrated with the backend API and includes:
 - **Framer Motion** - Animations
 - **Radix UI** - Accessible UI components
 - **Tailwind CSS** - Styling
-- **html2canvas & jsPDF** - PDF generation
+- **jsPDF** - Compressed, text-based PDF generation with optimized logo images
 - **XLSX** - Excel export
 
 ## Development
