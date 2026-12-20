@@ -328,8 +328,8 @@ router.get('/reports/clients', async (req, res) => {
             SELECT
                 i.id AS invoice_id,
                 i.invoice_number,
-                i.invoice_date,
-                i.due_date,
+                DATE_FORMAT(i.invoice_date, '%Y-%m-%d') AS invoice_date,
+                DATE_FORMAT(i.due_date, '%Y-%m-%d') AS due_date,
                 i.status,
                 i.tax_rate,
                 i.discount,

@@ -10,7 +10,7 @@ A modern React-based invoice generator with API integration.
 - **Real-time Preview**: Live preview of invoices as you edit
 - **PDF Export**: Export invoices to PDF format
 - **Excel Export**: Export invoices to Excel format
-- **Client Reports**: Search client invoice records by client details and invoice date range, with Excel and PDF exports
+- **Client Reports**: Search client invoices by client details and a single invoice date or date range, with Excel and PDF exports
 - **Responsive Design**: Works on desktop and mobile devices
 
 ## Setup

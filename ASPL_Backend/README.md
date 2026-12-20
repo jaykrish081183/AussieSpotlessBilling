@@ -127,11 +127,11 @@ The server will start on `http://localhost:5000`
 Optional query parameters:
 
 - `search` - Case-insensitive partial match against client name, ID, email, address, or ABN
-- `fromDate` and `toDate` - Inclusive invoice date range in `YYYY-MM-DD` format
+- `fromDate` and `toDate` - Inclusive invoice date range in `YYYY-MM-DD` format; use the same value for both to filter one date
 - `page` - 1-based page number (default `1`)
 - `limit` - Page size from 1 to 100 (default `25`)
 
-The response contains `data`, `total`, `page`, `limit`, and `totalPages`. Each report row includes client details, invoice dates and status, item count, subtotal, and a calculated total.
+The response contains `data`, `total`, `page`, `limit`, and `totalPages`. Each report row includes client details, invoice and due dates as `YYYY-MM-DD`, status, item count, subtotal, and a calculated total.
 
 ### Invoice Items
 

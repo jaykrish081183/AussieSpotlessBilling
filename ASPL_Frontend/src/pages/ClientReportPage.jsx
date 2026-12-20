@@ -29,7 +29,8 @@ const formatCurrency = (value) => {
 const ClientReportPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [filters, setFilters] = useState({ search: '', fromDate: '', toDate: '' });
+  const [filters, setFilters] = useState({ search: '', singleDate: '', fromDate: '', toDate: '' });
+  const [dateMode, setDateMode] = useState('range');
   const [appliedFilters, setAppliedFilters] = useState({});
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -72,25 +73,38 @@ const ClientReportPage = () => {
     setFilters((current) => ({ ...current, [name]: value }));
   };
 
+  const handleDateModeChange = (mode) => {
+    if (mode === dateMode) return;
+    setDateMode(mode);
+    setFilters((current) => ({ ...current, singleDate: '', fromDate: '', toDate: '' }));
+    setError('');
+  };
+
   const handleSearch = (event) => {
     event.preventDefault();
-    if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) {
+    if (dateMode === 'range' && filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) {
       setError('From Date cannot be later than To Date.');
       return;
     }
 
+    let dateFilters = {};
+    if (dateMode === 'single' && filters.singleDate) {
+      dateFilters = { fromDate: filters.singleDate, toDate: filters.singleDate };
+    } else if (dateMode === 'range') {
+      dateFilters = { fromDate: filters.fromDate, toDate: filters.toDate };
+    }
     const nextFilters = {
       search: filters.search.trim(),
-      fromDate: filters.fromDate,
-      toDate: filters.toDate
+      ...dateFilters
     };
     setAppliedFilters(nextFilters);
     loadReport(nextFilters);
   };
 
   const handleReset = () => {
-    const resetFilters = { search: '', fromDate: '', toDate: '' };
+    const resetFilters = { search: '', singleDate: '', fromDate: '', toDate: '' };
     setFilters(resetFilters);
+    setDateMode('range');
     setAppliedFilters({});
     loadReport({});
   };
@@ -216,11 +230,32 @@ const ClientReportPage = () => {
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Search and Filter</CardTitle>
-            <CardDescription>Combine a client search with an optional invoice date range.</CardDescription>
+            <CardDescription>Combine a client search with a single invoice date or date range.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSearch}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-2 lg:col-span-4">
+                  <Label>Date Selection</Label>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Date selection mode">
+                    <Button
+                      type="button"
+                      variant={dateMode === 'single' ? 'default' : 'outline'}
+                      aria-pressed={dateMode === 'single'}
+                      onClick={() => handleDateModeChange('single')}
+                    >
+                      Single Date
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={dateMode === 'range' ? 'default' : 'outline'}
+                      aria-pressed={dateMode === 'range'}
+                      onClick={() => handleDateModeChange('range')}
+                    >
+                      Date Range
+                    </Button>
+                  </div>
+                </div>
                 <div className="space-y-2 lg:col-span-2">
                   <Label htmlFor="client-search">Client</Label>
                   <Input
@@ -232,28 +267,37 @@ const ClientReportPage = () => {
                     autoComplete="off"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="from-date">From Date</Label>
-                  <div className="flex gap-2">
-                    <Input id="from-date" name="fromDate" type="date" value={filters.fromDate} onChange={handleFilterChange} />
-                    {filters.fromDate && (
-                      <Button type="button" variant="outline" onClick={() => setFilters((current) => ({ ...current, fromDate: '' }))} aria-label="Clear From Date">
-                        ×
-                      </Button>
-                    )}
+                {dateMode === 'single' ? (
+                  <div className="space-y-2 lg:col-span-2">
+                    <Label htmlFor="single-date">Invoice Date</Label>
+                    <Input id="single-date" name="singleDate" type="date" value={filters.singleDate} onChange={handleFilterChange} />
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="to-date">To Date</Label>
-                  <div className="flex gap-2">
-                    <Input id="to-date" name="toDate" type="date" value={filters.toDate} onChange={handleFilterChange} />
-                    {filters.toDate && (
-                      <Button type="button" variant="outline" onClick={() => setFilters((current) => ({ ...current, toDate: '' }))} aria-label="Clear To Date">
-                        ×
-                      </Button>
-                    )}
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="from-date">From Date</Label>
+                      <div className="flex gap-2">
+                        <Input id="from-date" name="fromDate" type="date" value={filters.fromDate} onChange={handleFilterChange} />
+                        {filters.fromDate && (
+                          <Button type="button" variant="outline" onClick={() => setFilters((current) => ({ ...current, fromDate: '' }))} aria-label="Clear From Date">
+                            ×
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="to-date">To Date</Label>
+                      <div className="flex gap-2">
+                        <Input id="to-date" name="toDate" type="date" value={filters.toDate} onChange={handleFilterChange} />
+                        {filters.toDate && (
+                          <Button type="button" variant="outline" onClick={() => setFilters((current) => ({ ...current, toDate: '' }))} aria-label="Clear To Date">
+                            ×
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
               {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
               <div className="mt-5 flex flex-wrap gap-2">
