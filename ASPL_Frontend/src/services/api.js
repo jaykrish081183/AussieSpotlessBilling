@@ -119,6 +119,16 @@ class ApiService {
     return this.request('/invoices');
   }
 
+  async getClientReport(filters = {}) {
+    const query = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        query.set(key, value);
+      }
+    });
+    return this.request(`/reports/clients?${query.toString()}`);
+  }
+
   async getInvoice(id) {
     return this.request(`/invoices/${id}`);
   }

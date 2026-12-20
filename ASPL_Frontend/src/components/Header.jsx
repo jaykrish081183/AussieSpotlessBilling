@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Download, FileText, FileSpreadsheet, List, PlusCircle } from 'lucide-react';
+import { Download, FileText, FileSpreadsheet, List, PlusCircle, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 
@@ -15,14 +15,14 @@ const Header = ({ onExportPDF, onExportExcel, onNewInvoice }) => {
       transition={{ duration: 0.5 }}
       className="bg-white shadow-sm sticky top-0 z-50 no-print"
     >
-      <div className="container mx-auto px-4 h-20 flex items-center justify-between">
+      <div className="container mx-auto px-4 min-h-20 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white">
             <FileText size={20} />
           </div>
-          <h1 className="text-2xl font-bold gradient-text">JP React Invoice Generator</h1>
+          <h1 className="text-lg md:text-2xl font-bold gradient-text">JP React Invoice Generator</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             onClick={onNewInvoice}
             variant="outline"
@@ -38,6 +38,14 @@ const Header = ({ onExportPDF, onExportExcel, onNewInvoice }) => {
           >
             <List className="mr-2 h-4 w-4" />
             Show Invoices
+          </Button>
+          <Button
+            onClick={() => navigate('/reports/clients')}
+            variant="outline"
+            className="text-gray-700 border-gray-300 hover:bg-gray-100"
+          >
+            <BarChart3 className="mr-2 h-4 w-4" />
+            Report
           </Button>
           <Button
             onClick={onExportExcel}

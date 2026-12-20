@@ -85,6 +85,7 @@ const initCommands = [
     "CREATE INDEX IF NOT EXISTS idx_companies_name ON companies (name)",
     "CREATE INDEX IF NOT EXISTS idx_clients_name ON clients (name)",
     "CREATE INDEX IF NOT EXISTS idx_invoices_client_id ON invoices (client_id)",
+    "CREATE INDEX IF NOT EXISTS idx_invoices_invoice_date ON invoices (invoice_date)",
     "CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_id ON invoice_items (invoice_id)"
 ];
 

@@ -261,6 +261,119 @@ router.delete('/bank-details/:id', async (req, res) => {
 
 // ===== INVOICES API =====
 
+// Get paginated client invoice report rows
+router.get('/reports/clients', async (req, res) => {
+    const { search, fromDate, toDate } = req.query;
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const limit = req.query.limit === undefined ? 25 : Number(req.query.limit);
+    const isValidDate = (value) => {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return false;
+        }
+        const date = new Date(`${value}T00:00:00.000Z`);
+        return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    };
+
+    if (search !== undefined && (typeof search !== 'string' || search.length > 200)) {
+        return res.status(400).json({ error: 'Search must be a string of at most 200 characters' });
+    }
+    if (fromDate !== undefined && !isValidDate(fromDate)) {
+        return res.status(400).json({ error: 'From date must be a valid date in YYYY-MM-DD format' });
+    }
+    if (toDate !== undefined && !isValidDate(toDate)) {
+        return res.status(400).json({ error: 'To date must be a valid date in YYYY-MM-DD format' });
+    }
+    if (fromDate && toDate && fromDate > toDate) {
+        return res.status(400).json({ error: 'From date cannot be later than to date' });
+    }
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        return res.status(400).json({ error: 'Page must be positive and limit must be between 1 and 100' });
+    }
+
+    const conditions = [];
+    const params = [];
+    const normalizedSearch = typeof search === 'string' ? search.trim() : '';
+    if (normalizedSearch) {
+        const escapedSearch = normalizedSearch.replace(/[!%_]/g, '!$&');
+        const searchPattern = `%${escapedSearch.toLowerCase()}%`;
+        conditions.push(`(
+            LOWER(cl.name) LIKE ? ESCAPE '!'
+            OR LOWER(CAST(cl.id AS CHAR)) LIKE ? ESCAPE '!'
+            OR LOWER(COALESCE(cl.email, '')) LIKE ? ESCAPE '!'
+            OR LOWER(COALESCE(cl.address, '')) LIKE ? ESCAPE '!'
+            OR LOWER(COALESCE(cl.abn, '')) LIKE ? ESCAPE '!'
+        )`);
+        params.push(searchPattern, searchPattern, searchPattern, searchPattern, searchPattern);
+    }
+    if (fromDate) {
+        conditions.push('i.invoice_date >= ?');
+        params.push(fromDate);
+    }
+    if (toDate) {
+        conditions.push('i.invoice_date <= ?');
+        params.push(toDate);
+    }
+
+    const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const offset = (page - 1) * limit;
+
+    try {
+        const [countRows] = await db.query(`
+            SELECT COUNT(*) AS total
+            FROM invoices i
+            INNER JOIN clients cl ON i.client_id = cl.id
+            ${whereClause}
+        `, params);
+        const [rows] = await db.query(`
+            SELECT
+                i.id AS invoice_id,
+                i.invoice_number,
+                i.invoice_date,
+                i.due_date,
+                i.status,
+                i.tax_rate,
+                i.discount,
+                cl.id AS client_id,
+                cl.name AS client_name,
+                cl.email AS client_email,
+                cl.address AS client_address,
+                cl.abn AS client_abn,
+                COALESCE(item_totals.item_count, 0) AS item_count,
+                COALESCE(item_totals.sub_total, 0) AS sub_total,
+                ROUND(
+                    COALESCE(item_totals.sub_total, 0) * (1 + COALESCE(i.tax_rate, 0) / 100)
+                    - COALESCE(i.discount, 0),
+                    2
+                ) AS total
+            FROM invoices i
+            INNER JOIN clients cl ON i.client_id = cl.id
+            LEFT JOIN (
+                SELECT
+                    invoice_id,
+                    COUNT(*) AS item_count,
+                    ROUND(SUM(quantity * price), 2) AS sub_total
+                FROM invoice_items
+                GROUP BY invoice_id
+            ) item_totals ON item_totals.invoice_id = i.id
+            ${whereClause}
+            ORDER BY i.invoice_date DESC, i.id DESC
+            LIMIT ? OFFSET ?
+        `, [...params, limit, offset]);
+
+        const total = Number(countRows[0].total);
+        res.json({
+            data: rows,
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit)
+        });
+    } catch (err) {
+        console.error('Error fetching client report:', err);
+        res.status(500).json({ error: 'Error fetching client report' });
+    }
+});
+
 // Get all invoices with company and client details
 router.get('/invoices', async (req, res) => {
     try {

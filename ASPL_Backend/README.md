@@ -120,6 +120,19 @@ The server will start on `http://localhost:5000`
 }
 ```
 
+### Client Reports
+
+- `GET /api/reports/clients` - Get paginated client invoice report rows
+
+Optional query parameters:
+
+- `search` - Case-insensitive partial match against client name, ID, email, address, or ABN
+- `fromDate` and `toDate` - Inclusive invoice date range in `YYYY-MM-DD` format
+- `page` - 1-based page number (default `1`)
+- `limit` - Page size from 1 to 100 (default `25`)
+
+The response contains `data`, `total`, `page`, `limit`, and `totalPages`. Each report row includes client details, invoice dates and status, item count, subtotal, and a calculated total.
+
 ### Invoice Items
 
 - `GET /api/invoices/:invoiceId/items` - Get items for a specific invoice
