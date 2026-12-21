@@ -212,7 +212,11 @@ function Home() {
       });
     } catch (error) {
       console.error('PDF export error:', error);
-      toast({ title: "Export Failed", description: "There was an error generating your PDF.", variant: "destructive" });
+      toast({
+        title: "Export Failed",
+        description: error?.message || "There was an error generating your PDF.",
+        variant: "destructive",
+      });
     }
   };
 

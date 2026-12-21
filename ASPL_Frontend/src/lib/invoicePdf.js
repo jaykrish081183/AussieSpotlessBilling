@@ -25,83 +25,84 @@ const formatAmount = (value) => {
 const loadOptimizedLogo = async (logoUrl) => {
   if (!logoUrl) return { logo: null, warning: null };
 
-  const image = new Image();
-  const url = new URL(logoUrl, document.baseURI);
-  const isCrossOrigin = url.origin !== window.location.origin && url.protocol !== 'data:';
-  if (isCrossOrigin) {
-    image.crossOrigin = 'anonymous';
-  }
-  let response;
   try {
-    response = await fetch(url.href);
-  } catch (error) {
+    const image = new Image();
+    const url = new URL(logoUrl, document.baseURI);
+    const isCrossOrigin = url.origin !== window.location.origin && url.protocol !== 'data:';
     if (isCrossOrigin) {
-      const warning = 'The client logo was omitted because its image server does not allow PDF access.';
+      image.crossOrigin = 'anonymous';
+    }
+
+    let response;
+    try {
+      response = await fetch(url.href);
+    } catch (error) {
+      const warning = 'The client logo was omitted because its image server could not be accessed.';
       console.warn(warning, error);
       return { logo: null, warning };
     }
-    throw new Error(`Unable to download the client logo for PDF export: ${error.message}`);
-  }
-  if (!response.ok) {
-    if (isCrossOrigin) {
+    if (!response.ok) {
       const warning = 'The client logo was omitted because it could not be downloaded.';
       console.warn(warning);
       return { logo: null, warning };
     }
-    throw new Error(`Unable to download the client logo for PDF export (${response.status}).`);
-  }
-  const sourceBlob = await response.blob();
-  image.src = url.href;
 
-  try {
-    await image.decode();
-  } catch (error) {
-    throw new Error(`Unable to load the client logo for PDF export: ${error.message}`);
-  }
+    const sourceBlob = await response.blob();
+    if (!sourceBlob.type?.startsWith('image/')) {
+      return {
+        logo: null,
+        warning: 'The client logo was omitted because it is not a supported image.',
+      };
+    }
 
-  const maxWidth = 640;
-  const maxHeight = 128;
-  const scale = Math.min(1, maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    image.src = URL.createObjectURL(sourceBlob);
+    try {
+      await image.decode();
+    } catch (error) {
+      URL.revokeObjectURL(image.src);
+      const warning = 'The client logo was omitted because it could not be decoded.';
+      console.warn(warning, error);
+      return { logo: null, warning };
+    }
 
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Unable to prepare the client logo for PDF export.');
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    if (!image.naturalWidth || !image.naturalHeight) {
+      URL.revokeObjectURL(image.src);
+      return {
+        logo: null,
+        warning: 'The client logo was omitted because it has invalid dimensions.',
+      };
+    }
 
-  const jpegData = canvas.toDataURL('image/jpeg', 0.88);
-  const jpegBytes = atob(jpegData.split(',')[1]).length;
-  const sourceType = sourceBlob.type.toLowerCase();
-  const sourceFormat = sourceType === 'image/png' ? 'PNG' : sourceType === 'image/jpeg' ? 'JPEG' : null;
+    const maxWidth = 640;
+    const maxHeight = 128;
+    const scale = Math.min(1, maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
 
-  if (sourceFormat && scale === 1 && sourceBlob.size <= jpegBytes) {
-    const reader = new FileReader();
-    const originalData = await new Promise((resolve, reject) => {
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(sourceBlob);
-    });
+    const context = canvas.getContext('2d');
+    if (!context) {
+      return { logo: null, warning: 'The client logo was omitted because it could not be prepared.' };
+    }
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const jpegData = canvas.toDataURL('image/jpeg', 0.88);
+    URL.revokeObjectURL(image.src);
     return {
       logo: {
-        data: originalData,
-        format: sourceFormat,
-        aspectRatio: image.naturalWidth / image.naturalHeight,
+        data: jpegData,
+        format: 'JPEG',
+        aspectRatio: canvas.width / canvas.height,
       },
       warning: null,
     };
+  } catch (error) {
+    const warning = 'The client logo was omitted because it could not be processed.';
+    console.warn(warning, error);
+    return { logo: null, warning };
   }
-
-  return {
-    logo: {
-      data: jpegData,
-      format: 'JPEG',
-      aspectRatio: canvas.width / canvas.height,
-    },
-    warning: null,
-  };
 };
 
 export async function createInvoicePdf({ jsPDF, invoiceData, company, client }) {
